@@ -34,7 +34,7 @@ if (on) {
   const petals = Array.from({ length: innerWidth < 760 ? 13 : 26 }, () => ({ x: Math.random(), y: Math.random(), z: .45 + Math.random() * .9, a: Math.random() * 7, s: Math.random() * 7, v: .5 + Math.random() }));
   hero.addEventListener('pointermove', e => { wind = clamp(wind + (e.clientX - px) * .012, -3, 3); px = e.clientX; });
   whileSeen(hero, (dt, t) => {
-    const w = hero.clientWidth, h = hero.clientHeight, d = dpr(1.5); fit(pc, w, h, d); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); wind *= 1 - dt * 1.2;
+    const w = hero.clientWidth, h = hero.clientHeight, d = dpr(1.5); if (!h) return; fit(pc, w, h, d); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); wind *= 1 - dt * 1.2;
     for (const p of petals) {
       p.y += (.045 + .05 * p.z) * dt * p.v + speed * dt * -.00012 * p.z; p.x += (Math.sin(t * .8 + p.s) * .018 - .012 + wind * .05 * p.z) * dt; p.a += dt * p.v * 1.4;
       if (p.y > 1.05) { p.y = -.05; p.x = Math.random() * 1.1; } if (p.y < -.08) p.y = 1.04; if (p.x < -.05) p.x = 1.05; if (p.x > 1.05) p.x = -.05;
@@ -47,7 +47,7 @@ if (on) {
 
   /* Strip of bikes, faster when you scroll faster */
   const mt = $('#mt'), set = FX.bikes.map(b => `<span>${b}</span>`).join(''); mt.innerHTML = set + set + set; let mx = 0;
-  whileSeen($('.mq'), dt => { const w = mt.scrollWidth / 3; mx = (mx - (70 + clamp(Math.abs(speed) * .5, 0, 900)) * dt * (speed < -60 ? -1 : 1)) % w; if (mx > 0) mx -= w; mt.style.transform = `translateX(${mx}px) skewX(${clamp(speed * -.006, -14, 14)}deg)`; });
+  whileSeen($('.mq'), dt => { const w = mt.scrollWidth / 3; if (!w) return; mx = (mx - (70 + clamp(Math.abs(speed) * .5, 0, 900)) * dt * (speed < -60 ? -1 : 1)) % w; if (mx > 0) mx -= w; mt.style.transform = `translateX(${mx}px) skewX(${clamp(speed * -.006, -14, 14)}deg)`; });
 
   /* Reveals */
   const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const c = e.target.classList; c.add('seen'); setTimeout(() => { c.remove('rv', 'seen', 'rv-up', 'rv-left', 'rv-head', 'rv-card'); e.target.style.removeProperty('--d'); }, 1500); }), { rootMargin: '0px 0px -8% 0px' });
@@ -89,7 +89,7 @@ if (on) {
   /* The bike rides through. Wheels turn exactly as far as it travels; scroll hard and it wheelies. */
   const ship = $('.ship'), ride = $('.ride'), trk = $('.trk'), dc = $('#dirt'), dg = dc.getContext('2d'), wheels = [['.fw1', .16], ['.rw', .1395], ['.fr', .16], ['.rr', .1395]].map(([s, r]) => [$(s).children, r]); let x = null, wh = 0, ang = 0, mud = [];
   whileSeen(ship, (dt, t) => {
-    const W = ship.clientWidth, H = ship.clientHeight, bw = ride.clientWidth, p = clamp((through(ship) - .2) / .72), goal = lerp(W + bw * .1, -bw * 1.15, p); if (x == null || Math.abs(goal - x) > W * 2) x = goal;
+    const W = ship.clientWidth, H = ship.clientHeight, bw = ride.clientWidth; if (!bw) return; const p = clamp((through(ship) - .2) / .72), goal = lerp(W + bw * .1, -bw * 1.15, p); if (x == null || Math.abs(goal - x) > W * 2) x = goal;
     const step = (goal - x) * follow(dt, 5), v = step / dt / bw; x += step; ang += step / (bw * .15) * 57.3; const quick = clamp(Math.abs(v) / 2.4); wh = lerp(wh, clamp((-v - 1.1) * 9, 0, 21), follow(dt, 6));
     ride.style.transform = `translate(${x.toFixed(1)}px,${(Math.sin(t * 38) * Math.min(1.6, Math.abs(v)) * 1.1).toFixed(2)}px) rotate(${(5.4 + wh).toFixed(2)}deg)`;
     wheels.forEach(([[a, b], r]) => { a.style.transform = b.style.transform = `rotate(${(ang * .15 / r).toFixed(1)}deg)`; a.style.opacity = 1 - quick * .85; b.style.opacity = quick; });
@@ -105,7 +105,7 @@ const sec = $('.light'), stage = $('.l3'), cv = $('#l3');
 const glow = () => { const a = sec.getBoundingClientRect(), b = stage.getBoundingClientRect(), cx = b.left - a.left + b.width / 2, cy = b.top - a.top + b.height / 2; if (b.width) { sec.style.setProperty('--cx', cx + 'px'); sec.style.setProperty('--cy', cy + 'px'); } return [a, b, cx, cy]; }; glow(); addEventListener('resize', glow);
 new IntersectionObserver(async (es, ob) => {
   if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
-  let L; try { const m = await import('./light3d.js?v=3'); L = m.createLight(cv); } catch (e) { cv.remove(); return; }
+  let L; try { const m = await import('./light3d.js?v=4'); L = m.createLight(cv); } catch (e) { cv.remove(); return; }
   let quality = 1, slow = 0, seen = 0; // drops the resolution on devices that cannot keep up
   const place = () => { const [a, b, cx, cy] = glow(); if (!b.width) return; const h = a.width < 760 ? Math.min(a.height, b.bottom - a.top + 30) : a.height; cv.style.height = h + 'px'; L.size(a.width, h, cx, cy, Math.min(b.width * .82, 620), dpr(a.width > 900 ? 1.5 : 2) * quality); };
   const look = () => { L.set(FX.light.hex, FX.light.clear, FX.light.wide); if (!on) draw(.016, 0); };
