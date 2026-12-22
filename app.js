@@ -27,6 +27,11 @@ const link = (p, opt) => { const i = opt ? p.variants.findIndex(v => v.opts.incl
 const action = (p, opt) => !inStock(p) ? `<a class="b sm o" ${link(p, opt)}>See details</a>` : p.variants.length > 1 ? `<a class="b sm" ${link(p, opt)}>Choose options</a>` : `<button class="b sm" type="button" data-add="${p.variants[0].id}">Add to cart</button>`;
 const card = (p, big) => `<article class="c${big ? ' big' : ''}"><a ${link(p)} tabindex="-1" aria-hidden="true"><img loading="lazy" src="${p.photos[0]}" alt=""></a><h3><a ${link(p)}>${p.name}</a></h3><small>${p.line}<br>${status(p)}</small><div class="cf"><span class="pr">${priceOf(p)}</span>${action(p)}</div></article>`;
 
+// Motion hooks. fx.js fills these in; without it everything still works.
+const FX = window.FX = {};
+const morph = (update, o) => FX.morph ? FX.morph(update, o) : update();
+const tell = (name, detail) => document.dispatchEvent(new CustomEvent('mx-' + name, { detail }));
+
 let timer; const toast = t => { clearTimeout(timer); $('#toast').textContent = t; timer = setTimeout(() => $('#toast').textContent = '', 3600); };
 
 /* Shop by bike */
@@ -37,9 +42,9 @@ const pickBike = i => {
   $('#fn').textContent = `${list.length} parts fit. ${n} ${n == 1 ? 'is' : 'are'} ready to order now.`;
   $('#fi').src = byHandle[photo].photos[0]; $('#fi').alt = bike;
   $('#fl').innerHTML = list.map(([p, o]) => `<article class="row"><a ${link(p, o)} tabindex="-1" aria-hidden="true"><img src="${p.photos[0]}" alt=""></a><div><h3><a ${link(p, o)}>${p.name}</a></h3><small>${p.line}</small>${status(p)}</div><div class="ra"><span class="pr">${priceOf(p, o)}</span>${action(p, o)}</div></article>`).join('');
-  $('#bk').selectedIndex = i;
+  $('#bk').selectedIndex = i; tell('bike');
 };
-$('#chips').innerHTML = BIKES.map((b, i) => `<button type="button" data-b="${i}">${b[0]}</button>`).join('');
+$('#chips').innerHTML = BIKES.map((b, i) => `<button type="button" data-b="${i}" style="--i:${i}">${b[0]}</button>`).join('');
 $('#bk').innerHTML = BIKES.map(b => `<option>${b[0]}</option>`).join('') + '<option>Something else</option>';
 pickBike(1);
 
@@ -62,8 +67,10 @@ const drawLight = () => {
   $('#lp').textContent = money(v.price); $('#la').textContent = v.stock ? 'Add to cart' : 'Tell me when it’s back'; $('#la').dataset.add = v.stock ? v.id : '';
   $('#lst').textContent = v.stock ? 'In stock, ships same day' : 'This combo is sold out'; $('#lst').className = 'st' + (v.stock ? '' : ' out');
   $('#bm').setAttribute('rx', wide ? 460 : 270); $('#bm').setAttribute('ry', wide ? 230 : 300);
+  FX.light = { hex: COLORS[pick[0]], clear: pick[0] == 'Clear (White)', wide }; tell('light');
 };
 drawLight();
+FX.colors = light.options[0][1].map(c => [c, COLORS[c]]); FX.pick = c => { pick[0] = c; drawLight(); }; FX.picked = () => pick[0]; FX.bikes = BIKES.map(b => b[0]);
 
 /* Product pages */
 const SIZES = [['Length', 23.23, 24.02, 24.8, 25.59, 26.38], ['Shoulder', 25.59, 26.38, 27.17, 27.95, 28.74], ['Chest', 28.35, 29.13, 29.92, 30.71, 31.5], ['Sleeve', 21.65, 22.05, 22.44, 22.83, 23.23]];
@@ -96,12 +103,21 @@ const drawProduct = p => {
   g.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); showPhoto(Math.max(0, Math.min(p.photos.length - 1, Math.round(g.scrollLeft / g.clientWidth) + d))); } };
   drawChoice();
 };
-const route = () => {
-  const id = decodeURIComponent(location.hash.slice(1)), p = id.startsWith('product-') && byHandle[id.slice(8)];
-  $('#home').hidden = !!p; $('#product').hidden = !p; closeMenu();
-  document.title = (p ? p.name + ' · ' : '') + 'MxMotoDesignz redesign preview';
-  if (p) { drawProduct(p); scrollTo({ top: 0, behavior: 'instant' }); }
-  else { const el = id && document.getElementById(id); el && id != 'top' ? el.scrollIntoView() : scrollTo({ top: 0, behavior: 'instant' }); }
+let shown = null, homeY = 0, tapped = false; history.scrollRestoration = 'manual';
+const route = (first, src) => {
+  const id = decodeURIComponent(location.hash.slice(1)), p = id.startsWith('product-') && byHandle[id.slice(8)], swap = shown !== (p ? p.handle : '');
+  const from = src || (shown && $('.ph img')), returning = shown && !p && !tapped; tapped = false; closeMenu();
+  if (!shown && p) homeY = scrollY;
+  const update = () => {
+    $('#home').hidden = !!p; $('#product').hidden = !p;
+    document.title = (p ? p.name + ' · ' : '') + 'MxMotoDesignz redesign preview';
+    if (p) { drawProduct(p); scrollTo({ top: 0, behavior: 'instant' }); }
+    else if (returning) scrollTo({ top: homeY, behavior: 'instant' });
+    else { const el = id && document.getElementById(id); el && id != 'top' ? el.scrollIntoView(swap ? { behavior: 'instant' } : {}) : scrollTo({ top: 0, behavior: 'instant' }); }
+    tell('page', p);
+  };
+  const back = shown && !p && shown; shown = p ? p.handle : '';
+  first === true || !swap ? update() : morph(update, { from, to: () => p ? $('.ph img') : back && $(`#gr a[href="#product-${back}"] img`) });
 };
 const closeMenu = () => { $('#nav').classList.remove('open'); $('#mb').setAttribute('aria-expanded', false); };
 $('#mb').onclick = () => $('#mb').setAttribute('aria-expanded', $('#nav').classList.toggle('open'));
@@ -118,24 +134,25 @@ const drawCart = () => {
 };
 drawCart();
 
+let source = null;
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
-  if (d.b) pickBike(+d.b);
-  if (d.t) showTab(d.t);
+  if (d.b) { pickBike(+d.b); $('#fit').scrollIntoView(); }
+  if (d.t) morph(() => showTab(d.t), { cards: true });
   if (d.tab) showTab(d.tab);
   if (d.l) { pick[+d.l] = d.o; drawLight(); }
   if (d.i) { sel[+d.i] = d.o; drawChoice(); }
   if (d.ph) showPhoto(+d.ph);
-  if ('add' in d) { if (d.add) { cart[d.add] = (cart[d.add] || 0) + 1; drawCart(); $('#dg').showModal(); } else toast('Preview: this would email you when it’s back in stock.'); }
+  if ('add' in d) { if (d.add) { cart[d.add] = (cart[d.add] || 0) + 1; const open = () => { drawCart(); $('#dg').open || $('#dg').showModal(); }; FX.fly ? FX.fly(t, variants[d.add][0].photos[variants[d.add][1].photo || 0], open) : open(); } else toast('Preview: this would email you when it’s back in stock.'); }
   if (d.q) { cart[d.id] += +d.q; if (cart[d.id] < 1) delete cart[d.id]; drawCart(); }
   const h = t.getAttribute('href');
-  if (h && h[0] == '#') { wanted = d.v ? +d.v : -1; if (h == location.hash) { e.preventDefault(); route(); } }
+  if (h && h[0] == '#') { tapped = h != location.hash; wanted = d.v ? +d.v : -1; source = h.startsWith('#product-') && t.closest('.c,.row')?.querySelector('img'); if (h == location.hash) { e.preventDefault(); route(); } }
 });
 $('#cb').onclick = () => $('#dg').showModal();
 $('#cx').onclick = () => $('#dg').close();
 $('#dg').onclick = e => { if (e.target == $('#dg')) $('#dg').close(); };
 $('#co').onclick = () => $('#cn').hidden = false;
 $('#cf').onsubmit = e => { e.preventDefault(); toast('Preview: nothing was sent. The finished site would send this to the shop.'); };
-addEventListener('hashchange', route);
-route();
+addEventListener('hashchange', () => { const s = source; source = null; route(false, s); });
+route(true);
 }
