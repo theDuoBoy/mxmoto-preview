@@ -105,12 +105,14 @@ const sec = $('.light'), stage = $('.l3'), cv = $('#l3');
 const glow = () => { const a = sec.getBoundingClientRect(), b = stage.getBoundingClientRect(), cx = b.left - a.left + b.width / 2, cy = b.top - a.top + b.height / 2; if (b.width) { sec.style.setProperty('--cx', cx + 'px'); sec.style.setProperty('--cy', cy + 'px'); } return [a, b, cx, cy]; }; glow(); addEventListener('resize', glow);
 new IntersectionObserver(async (es, ob) => {
   if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
-  let L; try { const m = await import('./light3d.js?v=2'); L = m.createLight(cv); } catch (e) { cv.remove(); return; }
-  const place = () => { const [a, b, cx, cy] = glow(); if (!b.width) return; L.size(a.width, a.height, cx, cy, Math.min(b.width * .82, 620), dpr(a.width > 900 ? 1.5 : 2)); };
+  let L; try { const m = await import('./light3d.js?v=3'); L = m.createLight(cv); } catch (e) { cv.remove(); return; }
+  let quality = 1, slow = 0, seen = 0; // drops the resolution on devices that cannot keep up
+  const place = () => { const [a, b, cx, cy] = glow(); if (!b.width) return; const h = a.width < 760 ? Math.min(a.height, b.bottom - a.top + 30) : a.height; cv.style.height = h + 'px'; L.size(a.width, h, cx, cy, Math.min(b.width * .82, 620), dpr(a.width > 900 ? 1.5 : 2) * quality); };
   const look = () => { L.set(FX.light.hex, FX.light.clear, FX.light.wide); if (!on) draw(.016, 0); };
   let power = on ? 0 : 1, lit = 0, spin = 0, vel = 0, tx = 0, ty = 0, px = 0, py = 0, drag = null, yaw = on ? Math.PI * 1.08 : -.32;
   const draw = (dt, t) => {
     if (on) {
+      seen++; if (seen > 8) slow = lerp(slow, dt > .038 ? 1 : 0, .12); if (slow > .8 && quality > .5) { quality *= .72; slow = 0; seen = 0; place(); }
       const r = stage.getBoundingClientRect(), p = clamp((innerHeight - r.top - r.height * .25) / (innerHeight * .62)), goal = lerp(Math.PI * 1.08, -.3, ease(p)); yaw = lerp(yaw, goal, follow(dt, 7));
       lit = p > .72 ? lit + dt : p < .5 ? 0 : lit; const f = lit; power = lerp(power, f == 0 ? 0 : f < .07 ? 1 : f < .13 ? .08 : f < .22 ? .9 : f < .3 ? .12 : 1, follow(dt, 38));
       if (drag == null) { spin += vel * dt; vel *= 1 - dt * 1.6; const home = Math.round(spin / 6.2832) * 6.2832; if (Math.abs(vel) < .8) spin = lerp(spin, home, follow(dt, 2.2)); }
@@ -125,7 +127,7 @@ new IntersectionObserver(async (es, ob) => {
   stage.addEventListener('pointermove', e => { if (drag == null) return; const d = (e.clientX - drag) * .011; drag = e.clientX; spin += d; vel = lerp(vel, d * 60, .35); if (!on) draw(.016, 0); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(n, () => drag = null);
   cv.addEventListener('webglcontextlost', () => { stage.classList.remove('on'); cv.hidden = true; });
-  stage.classList.add('on'); on ? whileSeen(sec, draw, '0px') : draw(.016, 0); FX.l3 = L;
+  stage.classList.add('on'); on ? whileSeen(stage, draw, '40px') : draw(.016, 0); FX.l3 = L;
 }, { rootMargin: '900px' }).observe(sec);
 
 /* Kill the lights: the whole site goes dark and you aim the beam */

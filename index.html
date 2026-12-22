@@ -6,7 +6,7 @@
 <meta name="description" content="Redesign concept for MxMotoDesignz. Not the official store.">
 <meta property="og:title" content="MxMotoDesignz redesign preview"><meta property="og:description" content="Pick your bike and see the parts that fit. Design concept, not the official store.">
 <meta property="og:image" content="https://theduoboy.github.io/mxmoto-preview/share.jpg"><meta property="og:url" content="https://theduoboy.github.io/mxmoto-preview/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="fonts.css?v=2"><link rel="stylesheet" href="style.css?v=2"><link rel="stylesheet" href="fx.css?v=2">
+<link rel="stylesheet" href="fonts.css?v=3"><link rel="stylesheet" href="style.css?v=3"><link rel="stylesheet" href="fx.css?v=3">
 <script>if(!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("fx")</script></head><body>
 <header><div class="pv">Preview of a new design. Not the official store, orders are off.</div>
 <div class="in"><a class="wm" href="#top">MxMotoDesignz</a><nav id="nav" aria-label="Main"><a href="#fit">Shop by bike</a><a href="#light">Baja lights</a><a href="#guards">Frame guards</a><a href="#shop">All parts</a><a href="#contact">Contact</a></nav><button id="mb" type="button" aria-expanded="false" aria-controls="nav">Menu</button><button id="cb" type="button">Cart (0)</button></div><div class="sp" id="sp"></div></header>
@@ -31,8 +31,8 @@
 <footer><div class="in ff"><div class="lo"><img src="img/site-logo.webp" alt="MxMotoDesignz logo"></div><ul><li><a href="#fit">Shop by bike</a></li><li><a href="#light">Baja lights</a></li><li><a href="#guards">Frame guards</a></li><li><a href="#shop">All parts</a></li><li><a href="#contact">Contact</a></li><li><a href="#product-v2-logo-hoodie">Hoodie</a></li></ul></div></footer>
 <dialog id="dg" aria-label="Cart"><div class="dr"><div class="dh"><h2>Your cart</h2><button class="x" type="button" id="cx" aria-label="Close cart">✕</button></div><div id="ci"></div><div class="tt"><span>Subtotal</span><span class="pr" id="ct"></span></div><p class="cn" id="cn" role="status" hidden>This is a preview, so checkout is off. On the finished site, this button opens the shop’s own Shopify checkout.</p><button class="b" id="co" type="button">Checkout</button></div></dialog><div id="dark" aria-hidden="true" hidden><i class="t"></i><i class="k"></i><i class="g"></i></div><div id="bar" role="group" aria-label="Lights out controls" hidden><div class="dots" id="dots"></div><button class="b sm" id="lo" type="button">Lights on</button></div>
 <div id="toast" role="status"></div>
-<script src="products.js?v=2"></script>
-<script src="app.js?v=2"></script>
-<script type="module" src="fx.js?v=2"></script>
+<script src="products.js?v=3"></script>
+<script src="app.js?v=3"></script>
+<script type="module" src="fx.js?v=3"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body></html>
